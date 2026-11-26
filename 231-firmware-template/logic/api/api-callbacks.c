@@ -57,12 +57,12 @@ static void cmd_pi_start(const command_t* command) {
     printf("error: usage pi_start [<terms>]\n");
     return;
   }
-  if (!pi_task_start(terms)) {
-    printf("error: pi is busy\n");
-    return;
-  }
   if (terms == 0) {
     printf("error: terms must be greater than 0\n");
+    return;
+  }
+  if (!pi_task_start(terms)) {
+    printf("error: pi is busy\n");
     return;
   }
   printf("pi: started, %u terms\n", (unsigned)terms);
@@ -76,11 +76,14 @@ static void cmd_pi(const command_t* command) {
       break;
     case PI_STATE_CALC:
       printf("pi: running\n");
-    case PI_STATE_DONE:
+      break;
+    case PI_STATE_DONE: {
       double result;
       uint64_t time_ms;
       pi_task_get_result(&result, &time_ms);
-      printf("pi: %f in %f ms\n", result, time_ms);
+      printf("pi: %f in %llu ms\n", result, (unsigned long long)time_ms);
+      break;
+    }
     default:
       break;
   }
