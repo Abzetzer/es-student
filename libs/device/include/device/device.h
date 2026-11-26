@@ -1,13 +1,10 @@
 #pragma once
 
-#ifndef DEVICE_BOARD
-#define DEVICE_BOARD "unknown"
-#endif
-
 #include <stdint.h>
 
-void device_info(void);
-void boot_info(void);
+#ifndef PICO_SDK_VERSION_STRING
+#define PICO_SDK_VERSION_STRING "unknown"
+#endif
 
 typedef struct
 {

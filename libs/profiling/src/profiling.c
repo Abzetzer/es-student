@@ -1,6 +1,6 @@
 #include "profiling/profiling.h"
 #include "pico/stdlib.h"
-#include "pico/time.h"
+#include "systime/systime.h"
 
 static uint64_t avg_sum = 0;
 
@@ -17,12 +17,12 @@ static profiling_result_t profiling_result[STOPWATCH_COUNT];
 
 void profiling_init(void)
 {
-    previous_us = time_us_32();
+    previous_us = systime_us();
 }
 
 void profiling_iteration(void)
 {
-    uint32_t now_us = time_us_32();
+    uint32_t now_us = systime_us();
     uint32_t iteration_us = now_us - previous_us;
     previous_us = now_us;
 
@@ -68,7 +68,7 @@ void profiling_start(uint32_t id)
     {
         return;
     }
-    profiling_result[id].start_us = time_us_32();
+    profiling_result[id].start_us = systime_us();
 }
 
 void profiling_stop(uint32_t id)
@@ -77,7 +77,7 @@ void profiling_stop(uint32_t id)
     {
         return;
     }
-    uint32_t stop_us = time_us_32();
+    uint32_t stop_us = systime_us();
     uint32_t time_us = stop_us - profiling_result[id].start_us;
     profiling_result[id].sum += time_us;
     profiling_result[id].n++;

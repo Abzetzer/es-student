@@ -9,6 +9,7 @@ target_include_directories(profiling PUBLIC
 target_link_libraries(profiling PRIVATE
     pico_stdlib
     pico_unique_id
+    systime
 )
 
 target_compile_definitions(profiling PRIVATE
