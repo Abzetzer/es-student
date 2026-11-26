@@ -39,6 +39,9 @@ void led_task_next_state() {
   }
 }
 
+// действие долгого нажатия: перевести светодиод в мигание
+void led_task_blink() { led_task_set_state(LED_STATE_BLINK); }
+
 void led_task_set_state(led_state_t state) {
   // запоминаем состояние и выполняем действие при входе:
   // «выключен» — гасим, «горит» — зажигаем, «мигает» — первое переключение

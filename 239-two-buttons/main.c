@@ -9,6 +9,8 @@
 #include "profiling/profiling.h"
 #include "stdio-text-protocol/stdio-text-protocol.h"
 
+#include <stddef.h>
+
 typedef enum {
   STOPWATCH_LOOP,
   STOPWATCH_COMMAND,
@@ -17,19 +19,18 @@ typedef enum {
   STOPWATCH_PI,
 } stopwatch_t;
 
-static void (*const button_handlers[BUTTON_COUNT])(void) = {
-    [BUTTON_1] = led_task_next_state,
-    [BUTTON_2] = led_task_next_freq,
-};
-
 int main() {
   // инициализируем пин светодиода
   // настраиваем пин светодиода на выход
   platform_init();
   led_task_init();
-  for (int i = 0; i < 1; i++) { // для проверки
-    button_task_init(button_handlers);
-  }
+
+  // короткое нажатие первой кнопки — следующее состояние светодиода,
+  // долгое — мигание
+  button_task_init(BUTTON_1, led_task_next_state, led_task_blink);
+  // у второй кнопки долгого действия нет
+  button_task_init(BUTTON_2, led_task_next_freq, NULL);
+
   stdio_text_protocol_init();
   LOG_INF("%s %s\n", FIRMWARE_NAME, FIRMWARE_VERSION);
 
