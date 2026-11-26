@@ -27,7 +27,9 @@ int main() {
   // настраиваем пин светодиода на выход
   platform_init();
   led_task_init();
-  button_task_init(button_handlers);
+  for (int i = 0; i < 1; i++) { // для проверки
+    button_task_init(button_handlers);
+  }
   stdio_text_protocol_init();
   LOG_INF("%s %s\n", FIRMWARE_NAME, FIRMWARE_VERSION);
 
