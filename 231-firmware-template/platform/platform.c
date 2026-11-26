@@ -1,33 +1,24 @@
-#include "platform.h"
-#include "pico/stdlib.h"
+#include "platform/platform.h"
 
-#define LED_PIN 25
-#define BUTTON_PIN 10
+#include "hardware/gpio.h"
 
-void platform_init(void)
-{
-    stdio_init_all();
+int LED_PIN = 25;
+uint8_t BUTTON_PIN = 15;
 
-    gpio_init(BUTTON_PIN);
-    gpio_set_dir(BUTTON_PIN, GPIO_IN);
-    gpio_pull_up(BUTTON_PIN);
+void platform_init(void) {
+  gpio_init(LED_PIN);
+  gpio_set_dir(LED_PIN, GPIO_OUT);
 
-    gpio_init(LED_PIN);
-    gpio_set_dir(LED_PIN, GPIO_OUT);
-    platform_led_set(true);
+  gpio_init(BUTTON_PIN);
+  gpio_set_dir(BUTTON_PIN, GPIO_IN);
+  gpio_pull_up(BUTTON_PIN);
 }
 
-void platform_led_set(bool on)
-{
-    gpio_put(LED_PIN, on);
+void platform_led_set(bool on){
+  gpio_put(LED_PIN, on);
 }
 
-bool platform_led_get(void)
-{
-    return !gpio_get(LED_PIN);
-}
-
-bool platform_button_read(void)
-{
-    return !gpio_get(BUTTON_PIN);
+// нажата ли кнопка сейчас, без подавления дребезга
+bool platform_button_read(void){
+  return !gpio_get(BUTTON_PIN);
 }

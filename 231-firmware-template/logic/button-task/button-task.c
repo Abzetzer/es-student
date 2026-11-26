@@ -1,111 +1,74 @@
 #include "button-task.h"
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "platform/platform.h"
 #include "systime/systime.h"
-#include "platform.h"
 
-#include <stdio.h>
 
-typedef enum
-{
-    BUTTON_STATE_RELEASED,
-    BUTTON_STATE_PRESSED,
-    BUTTON_STATE_RELEASE,
-    BUTTON_STATE_PRESS,
+typedef enum {
+  RELEASED,
+  PREPRESSED,
+  PRESSED,
+  PRERELEASED,
+
 } button_state_t;
 
-button_state_t button_state;
+static button_state_t button_state = RELEASED;
+static uint64_t last_toggle_us = 0;
+uint32_t button_press_count = 0;
 
-static button_state_t last_state;
-static uint64_t last_toggle_us;
-static uint32_t debuonce_us;
-static uint32_t press_count;
-static void (*button_task_callback_button_press)(void);
+static void (*next_state)(void) = 0;
 
-static button_state_t get_state(void)
-{
-    return platform_button_read() ? BUTTON_STATE_PRESSED : BUTTON_STATE_RELEASED;
+const uint64_t DEBOUNCE_US = 20000;
+
+void button_task_init(void (*next_state_)(void)) {
+  next_state = next_state_;
 }
 
-void button_task_init(void (*callback_button_press)(void))
-{
-    last_state = get_state();
-    last_toggle_us = systime_us();
-    press_count = 0;
-    debuonce_us = 20000;
-    button_task_callback_button_press = callback_button_press;
+void button_task_handle(void) {
+  // читаем уровень: нажатая кнопка замыкает вывод на землю и даёт ноль
+  // читаем часы
+  uint32_t button_input = platform_button_read();
+  uint64_t now_us = systime_us();
+  switch (button_state) {
+    // переходы по таблице; при переходе в «нажата»
+    // увеличиваем счётчик и вызываем led_task_next_state()
+    case RELEASED:
+      if (button_input == 1) {
+        button_state = PREPRESSED;
+        last_toggle_us = now_us;
+      }
+      break;
+    case PREPRESSED:
+      if (now_us - last_toggle_us >= DEBOUNCE_US) {
+        if (button_input == 1) {
+          button_press_count++;
+          next_state();
+          button_state = PRESSED;
+        } else {
+          button_state = RELEASED;
+        }
+      }
+      break;
+    case PRESSED:
+      if (button_input == 0) {
+        button_state = PRERELEASED;
+        last_toggle_us = now_us;
+      }
+      break;
+    case PRERELEASED:
+      if (now_us - last_toggle_us >= DEBOUNCE_US) {
+        if (button_input == 0) {
+          button_state = RELEASED;
+        } else {
+          button_state = PRESSED;
+        }
+      }
+  }
 }
 
-void button_task_handle(void)
-{
-    button_state_t button_state_now = get_state();
-    uint64_t now = systime_us();
+bool button_task_is_pressed() { return button_state == PRESSED; }
 
-    if (last_state == button_state_now)
-    {
-        return;
-    }
-
-    // printf("btn: %u (%u)\n", button_state_now, last_state);
-
-    switch (last_state)
-    {
-    case BUTTON_STATE_PRESSED:
-        if (button_state_now == BUTTON_STATE_RELEASED)
-        {
-            last_state = BUTTON_STATE_RELEASE;
-            last_toggle_us = now;
-        }
-        break;
-
-    case BUTTON_STATE_RELEASED:
-        if (button_state_now == BUTTON_STATE_PRESSED)
-        {
-            last_state = BUTTON_STATE_PRESS;
-            last_toggle_us = now;
-        }
-        break;
-
-    case BUTTON_STATE_PRESS:
-        if (button_state_now == BUTTON_STATE_RELEASED)
-        {
-            last_state = BUTTON_STATE_RELEASED;
-        }
-        else
-        {
-            // printf("\tdeuonce on press %u\n", (unsigned int)(now - last_toggle_us));
-            if (now - last_toggle_us > debuonce_us)
-            {
-                last_state = BUTTON_STATE_PRESSED;
-                if (button_task_callback_button_press)
-                {
-                    button_task_callback_button_press();
-                }
-                press_count++;
-            }
-        }
-        break;
-
-    case BUTTON_STATE_RELEASE:
-        if (button_state_now == BUTTON_STATE_PRESSED)
-        {
-            last_state = BUTTON_STATE_PRESSED;
-        }
-        else
-        {
-            if (now - last_toggle_us > debuonce_us)
-            {
-                last_state = BUTTON_STATE_RELEASED;
-            }
-        }
-        break;
-    }
-}
-
-bool button_task_is_pressed(void)
-{
-    return last_state == BUTTON_STATE_PRESSED;
-}
-
-uint32_t button_task_get_press_count(void)
-{
-    return press_count;
-}
+uint32_t button_task_get_press_count() { return button_press_count; }

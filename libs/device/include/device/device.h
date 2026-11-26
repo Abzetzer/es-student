@@ -2,28 +2,16 @@
 
 #include <stdint.h>
 
-#ifndef PICO_SDK_VERSION_STRING
-#define PICO_SDK_VERSION_STRING "unknown"
-#endif
+// восемь байт номера платы по две шестнадцатеричные цифры и нулевой символ
+#define DEVICE_SERIAL_SIZE (8 * 2 + 1)
 
-typedef struct
-{
-    char *project;
-    char *repo;
-    char *board;
-    char *serial;
-    uint32_t chip_manufacturer;
-    uint32_t chip_part;
-    uint32_t chip_revision;
-    char *pico_sdk;
+typedef struct {
+  const char* device_board;
+  char board_id[DEVICE_SERIAL_SIZE];
+  uint32_t manufacturer;
+  uint32_t part;
+  uint32_t chip_revision;
+  const char* sdk_version;
 } device_info_t;
 
-struct info_t
-{
-    uint32_t version;
-    char name[13];
-    uint8_t revision;
-};
-
-void device_info(void);
-void device_get_info(device_info_t *info);
+void device_get_info(device_info_t* info);

@@ -10,59 +10,59 @@ project(231_firmware_template)
 pico_sdk_init()
 
 add_compile_options(-Wall)
-# libs лежит вне папки проекта: второй аргумент задаёт каталог сборки
+
 add_subdirectory(../libs ${CMAKE_BINARY_DIR}/libs)
-
-add_library(platform STATIC
-    platform/platform.c
-)
-
-target_include_directories(platform
-    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/platform
-)
-
-target_link_libraries(platform
-    PRIVATE pico_stdlib
-)
-
-add_library(logic STATIC
-    logic/api/api.c
-    logic/api/api-callbacks.c
-    logic/led-task/led-task.c
-    logic/button-task/button-task.c
-    logic/pi-task/pi-task.c
-)
-
-target_include_directories(logic
-    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/logic
-)
-
-target_link_libraries(logic
-    PUBLIC  stdio_text_protocol
-    PRIVATE platform
-    PRIVATE systime
-    PRIVATE device
-    PRIVATE logging
-    PRIVATE profiling
-)
 
 add_executable(${PROJECT_NAME}
     ${CMAKE_CURRENT_SOURCE_DIR}/main.c
 )
 
-target_include_directories(${PROJECT_NAME} PRIVATE
+add_library(platform STATIC
+    platform/platform.c
+)
+target_include_directories(platform PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
+
+
+target_link_libraries(platform PRIVATE
+    pico_stdlib
+)
+
+add_library(logic STATIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/logic/api/api.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/logic/api/api-callbacks.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/logic/button-task/button-task.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/logic/led-task/led-task.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/logic/pi-task/pi-task.c
+)
+
+target_include_directories(logic PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/logic
+)
+
+
+target_link_libraries(logic
+    PUBLIC stdio_text_protocol
+    PRIVATE platform device logging profiling systime
+)
+
+target_include_directories(${PROJECT_NAME} PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/logic
+    ${CMAKE_CURRENT_SOURCE_DIR}/platform
+)
+
+
 
 target_link_libraries(${PROJECT_NAME}
     pico_stdlib
     pico_unique_id
-    logging
     device
+    logging
     profiling
     stdio_text_protocol
     systime
-    platform
     logic
 )
 
@@ -71,7 +71,11 @@ target_compile_definitions(profiling PUBLIC
     PROFILING_ENABLED=1
 )
 
+target_compile_definitions(${PROJECT_NAME} PRIVATE
+    DEVICE_BOARD="${PICO_BOARD}"
+)
+
+
 pico_enable_stdio_usb(${PROJECT_NAME} 1)
 pico_enable_stdio_uart(${PROJECT_NAME} 0)
-
 pico_add_extra_outputs(${PROJECT_NAME})

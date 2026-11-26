@@ -1,80 +1,78 @@
+#define PI_TERMS_PER_CALL 100
 #include "pi-task.h"
+
+#include <stdbool.h>
+#include <stdint.h>
+
 #include "systime/systime.h"
-#include <stdio.h>
 
-/*
- * Ценеа члена ряда 585 тактов. При 125МГц это 4,7мкс.
- * Обработчик задачи долэен уложиться в 0,5мс, это около 100 членов.
- */
-static const uint32_t PI_TERMS_PER_CALL = 100;
+typedef enum {
+  PI_STATE_INIT,
+  PI_STATE_CALC,
+  PI_STATE_DONE,
+} pi_state_t;
 
-static pi_state_t pi_state;
-static uint64_t pi_time_start;
-static uint64_t pi_time_finish;
+static pi_state_t pi_state = PI_STATE_INIT;
+
 static uint32_t pi_terms;
 static uint32_t pi_k;
-static double pi;
-static double pi_process_sum = 0.0;
-static double pi_process_sign = 1.0;
+static double pi_sum;
+static double pi_sign;
+static double pi_result;
 
-void pi_task_init(void)
-{
-    pi_state = PI_STATE_NOT_STARTED;
-    pi = 0.0f;
-    pi_time_start = 0;
-    pi_time_finish = 0;
+static uint64_t pi_start_us;
+static uint64_t pi_end_us;
+
+bool pi_task_start(uint32_t terms) {
+  if (pi_state == PI_STATE_CALC) {
+    return false;
+  }
+
+  pi_terms = terms;
+  pi_k = 0;
+  pi_sum = 0.0;
+  pi_sign = 1.0;
+  pi_result = 0.0;
+  pi_start_us = systime_us();
+  pi_end_us = 0;
+  pi_state = PI_STATE_CALC;
+  return true;
 }
 
-void pi_task_handle(void)
-{
-if (pi_state == PI_STATE_PROCESS)
-    {
-        uint32_t pi_terms_step_end = pi_k + PI_TERMS_PER_CALL;
-        if (pi_terms_step_end > pi_terms)
-        {
-            pi_terms_step_end = pi_terms;
-        }
+void pi_task_handle(void) {
+  switch (pi_state) {
+    case PI_STATE_INIT:
+    case PI_STATE_DONE:
+      return;
+    case PI_STATE_CALC:
+      break;
+  }
 
-        while (pi_k < pi_terms_step_end)
-        {
-            // Прибавить очередной член ряда: ±1 / (2k + 1)
-            pi_process_sum += pi_process_sign / (2.0 * pi_k + 1.0);
-            pi_process_sign = -pi_process_sign;
-            pi_k++;
+  uint32_t end = pi_k + PI_TERMS_PER_CALL;
+  if (end < pi_k || end > pi_terms) {
+    end = pi_terms;
+  }
 
-            // printf("%lu: %f\n", pi_k, pi_process_sum);
-        }
+  for (; pi_k < end; pi_k++) {
+    pi_sum += pi_sign / (2.0 * pi_k + 1.0);
+    pi_sign = -pi_sign;
+  }
 
-        if (pi_k == pi_terms)
-        {
-            pi = 4.0 * pi_process_sum;
-            pi_time_finish = systime_us();
-            pi_state = PI_STATE_FINISH;
-        }
-    }
+  if (pi_k == pi_terms) {
+    pi_result = 4.0 * pi_sum;
+    pi_end_us = systime_us();
+    pi_state = PI_STATE_DONE;
+  }
 }
 
-bool pi_task_start(uint32_t terms)
-{
-    if (pi_state == PI_STATE_PROCESS)
-    {
-        return false;
-    }
-    pi_state = PI_STATE_PROCESS;
-    pi_k = 0;
-    pi_terms = terms;
-    pi = 0.0;
-    pi_process_sum = 0.0;
-    pi_process_sign = 1.0;
-    pi_time_start = systime_us();
-    return true;
-}
+pi_state_t pi_task_get_state(void) { return pi_state; }
 
-const pi_task_result_t pi_task_get_result(void)
-{
-    pi_task_result_t pi_result;
-    pi_result.pi = pi;
-    pi_result.time = pi_time_finish - pi_time_start;
-    pi_result.state = pi_state;
-    return pi_result;
+bool pi_task_get_result(double* result, uint64_t* time_ms) {
+  if (pi_state != PI_STATE_DONE) {
+    return false;
+  }
+
+  *result = pi_result;
+  *time_ms = (pi_end_us - pi_start_us) / 1000;
+  return true;
 }
