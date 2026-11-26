@@ -76,7 +76,6 @@ static void cmd_pi(const command_t* command) {
                                  : "blink",
          (unsigned)led_task_get_period_ms());
 }
-
 static void cmd_info(const command_t* command) {
   device_info_t info;
   device_get_info(&info);
