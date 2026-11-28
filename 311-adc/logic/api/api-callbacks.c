@@ -176,7 +176,7 @@ static void cmd_get_voltage(const command_t *command)
 
 static void cmd_get_temp(const command_t *command)
 {
-  printf("temperature: %.1f C\n", platform_temp_read());
+  printf("temp: %.1f C\n", platform_temp_read());
 }
 
 const api_command_t api_commands[] = {
