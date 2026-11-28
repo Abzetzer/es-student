@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "api-commands.h"
+#include "api.h"
 #include "button-task/button-task.h"
 #include "device/device.h"
 #include "errno.h"
@@ -16,6 +17,9 @@
 #include "stdio-text-protocol/stdio-text-protocol.h"
 #include "systime/systime.h"
 #include "platform/platform.h"
+#include "telemetry-task/telemetry-task.h"
+
+#define TELEMETRY_DEFAULT_PERIOD_MS 100
 
 // Число без знака из десятичной записи. false — в записи не только цифры
 // или число не помещается в uint32_t.
@@ -179,6 +183,46 @@ static void cmd_get_temp(const command_t *command)
   printf("temp: %.1f C\n", platform_temp_read());
 }
 
+static void cmd_telemetry_start(const command_t *command)
+{
+    uint32_t period = 0;
+    if (command->argc == 0)
+    {
+        period = TELEMETRY_DEFAULT_PERIOD_MS;
+    }
+    else if (command->argc > 1 || !parse_u32(command->argv[0], &period))
+    {
+        printf("error: usage tm_start [<period_ms>]\n");
+        return;
+    }
+    if (period < 10)
+    {
+        printf("error: period_ms must be at least 10\n");
+        return;
+    }
+    if (telemetry_task_start(period))
+    {
+        printf("telemetry: started, period %u ms\n",
+               (unsigned)telemetry_task_get_period_ms());
+    }
+    else
+    {
+        printf("error: period_ms must be at least 10\n");
+    }
+}
+static void cmd_telemetry_stop(const command_t *command)
+{
+  telemetry_task_stop();
+  printf("telemetry: stopped\n");
+}
+
+// одна строка потока телеметрии: время отсчёта, напряжение и температура
+void api_print_telemetry(const telemetry_record_t *record)
+{
+  printf("tm: %llu %.3f %.1f\n", (unsigned long long)record->time_us,
+         record->voltage_v, record->temp_c);
+}
+
 const api_command_t api_commands[] = {
     {"help", "list of commands", cmd_help},
     {"info", "device passport", cmd_info},
@@ -188,13 +232,14 @@ const api_command_t api_commands[] = {
     {"led_enable", "enable led", cmd_led_enable},
     {"led_disable", "disable led", cmd_led_disable},
     {"led_blink", "toggle led blinking", cmd_led_blink},
-    {"led_period", "set led period in ms: led_period <period_ms>",
-     cmd_led_period},
+    {"led_period", "set led period in ms: led_period <period_ms>", cmd_led_period},
     {"button", "show button state and press count", cmd_button},
     {"profiling", "stopwatch results", cmd_profiling},
     {"profiling_reset", "reset stopwatch results", cmd_profiling_reset},
-    { "get_voltage", "voltage on GP26, ADC input 0", cmd_get_voltage },
-    { "get_temp", "chip temperature, degrees Celsius", cmd_get_temp },
+    {"get_voltage", "voltage on GP26, ADC input 0", cmd_get_voltage },
+    {"get_temp", "chip temperature, degrees Celsius", cmd_get_temp },
+    {"tm_start", "telemetry start [period]", cmd_telemetry_start},
+    {"tm_stop", "telemetry stop", cmd_telemetry_stop},
 };
 
 const uint32_t api_command_count =
