@@ -1,0 +1,30 @@
+задание: 3.1.2
+проект: 311-adc
+устройство: 2e8a:000a
+серийный номер: E663589863531A2C
+порт: COM3
+начало: 2026-11-28T15:05:20
+   0.000 --> 
+   0.505 --> info
+   0.567 <-- info
+   0.567 <-- name: es-adc
+   0.567 <-- version: 1.0.0
+   0.567 <-- project: 311-adc
+   0.567 <-- repo: https://github.com/Abzetzer/es-student
+   0.567 <-- board: pico
+   0.567 <-- serial: E663589863531A2C
+   0.567 <-- chip: manufacturer 0x927, part 0x0002, revision 2
+   0.567 <-- pico-sdk: 2.3.0
+   1.512 --> get_temp
+   1.575 <-- get_temp
+   1.575 <-- temperature: 17.8 C
+   2.562 --> get_temp
+   2.625 <-- get_temp
+   2.625 <-- temperature: 19.6 C
+   3.574 --> get_temp
+   3.635 <-- get_temp
+   3.635 <-- temperature: 19.6 C
+   4.581 --> get_voltage
+   4.645 <-- get_voltage
+   4.645 <-- voltage: 0.516 V
+итог: отправлено кадров 6, принято строк 17
