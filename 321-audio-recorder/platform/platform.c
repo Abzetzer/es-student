@@ -1,6 +1,8 @@
 #include "platform/platform.h"
 #include "hardware/adc.h"
 #include "hardware/gpio.h"
+#include "hardware/timer.h"
+#include "pico/time.h"
 
 // вход АЦП: вывод GP26, канал 0
 #define ADC_PIN 26
@@ -16,6 +18,11 @@
 
 int LED_PIN = 25;
 uint8_t BUTTON_PIN = 15;
+
+static repeating_timer_t blink_timer;
+static bool blink_running;
+static volatile bool blink_on;
+static volatile uint32_t blink_toggles;
 
 void platform_init(void) {
   gpio_init(LED_PIN);
@@ -62,4 +69,47 @@ float platform_temp_read(void)
 void platform_charge_set(bool on)
 {
     gpio_put(CHARGE_PIN, on);
+}
+
+uint32_t platform_blink_period_ms(void)
+{
+    return -blink_timer.delay_us / 1000;
+}
+// обработчик будильника индикатора
+static bool on_blink(repeating_timer_t *timer)
+{
+    blink_on = !blink_on;
+    gpio_put(LED_PIN, blink_on);
+    blink_toggles++;
+
+    // true — вызвать снова через тот же период
+    return true;
+}
+
+bool platform_blink_start(uint32_t period_ms)
+{
+    if (period_ms < 10 || period_ms > 60000)
+    {
+        return false;
+    }
+
+    platform_blink_stop();
+    blink_toggles = 0;
+
+    // минус перед периодом — отсчитывать от начала прошлого вызова
+    blink_running = add_repeating_timer_ms(-(int32_t)period_ms, on_blink, NULL, &blink_timer);
+    return blink_running;
+}
+
+uint32_t platform_blink_stop(void)
+{
+    if (blink_running)
+    {
+        cancel_repeating_timer(&blink_timer);
+        blink_running = false;
+    }
+
+    blink_on = false;
+    gpio_put(LED_PIN, 0);
+    return blink_toggles;
 }

@@ -235,6 +235,40 @@ static void cmd_charge_off(const command_t *command)
     printf("charge: off\n");
 }
 
+static void cmd_timer_blink_start(const command_t *command)
+{
+    uint32_t period = 0;
+    const char *error1 = "error: period_ms must be 10..60000\n";
+    const char *error2 = "error: usage timer_blink_start <period_ms>\n";
+
+    if (command->argc == 0 || command->argc > 1 || !parse_u32(command->argv[0], &period))
+    {
+        (void)platform_blink_stop();
+        printf(error2);
+        return;
+    }
+    if (period < 10 || period > 60000)
+    {
+        (void)platform_blink_stop();
+        printf(error1);
+        return;
+    }
+    if (platform_blink_start(period))
+    {
+        printf("timer_blink: started, period %d ms\n", (int)platform_blink_period_ms());
+    }
+    else
+    {
+        (void)platform_blink_stop();
+        printf(error2);
+    }
+}
+
+static void cmd_timer_blink_stop(const command_t *command)
+{
+    printf("timer_blink: stopped, %d toggles\n", (int)platform_blink_stop());
+}
+
 const api_command_t api_commands[] = {
     {"help", "list of commands", cmd_help},
     {"info", "device passport", cmd_info},
@@ -254,6 +288,9 @@ const api_command_t api_commands[] = {
     {"tm_stop", "telemetry stop [period]", cmd_telemetry_stop},
     {"charge_on", "charge on", cmd_charge_on},
     {"charge_off", "charge off", cmd_charge_off},
+    {"timer_blink_start", "blink led by timer: timer_blink_start <period_ms>", cmd_timer_blink_start},
+    {"timer_blink_stop", "stop timer blink, number of toggles", cmd_timer_blink_stop},
+
 };
 
 const uint32_t api_command_count =
